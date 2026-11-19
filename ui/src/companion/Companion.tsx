@@ -454,11 +454,11 @@ function SectionList({
 
   let place = 2
   return (
-    <nav ref={list} className="cp-list" aria-label="WestPlay">
+    <nav ref={list} className="cp-list" aria-label="WestPlay-Rebuild">
       <header className="cp-brand ob-in" style={n(0)}>
         <img src="/westplay.png" alt="" />
         <span>
-          <b>WestPlay</b>
+          <b>WestPlay-Rebuild</b>
           <span className="cp-state" data-state={state}>
             <i />
             {cw.state[state]}

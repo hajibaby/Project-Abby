@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased
-- MAN TGX 2020 support: the Dashboard uses the full wide screen, with the map on the left and Now Playing with lyrics on the right.
+## 2.4.1-by-dwan (2026-11-19)
+- WestPlay-Rebuild, by Dwan: a build of WestPlay 2.4.1 (GPL-3.0-or-later), with updates of its
+  own from this repository.
+- MAN TGX 2020 support: the Dashboard uses the full wide screen, with the map on the left and Now Playing with
+  lyrics on the right, the words scrolling with the song and the line sung lit.
+- Screen frame rate (Setup › Screen): 60 fps, or 30 for a graphics card the game needs whole.
+- The map pauses while the Dashboard is out of sight.
 
-What changed in each release of WestPlay. The newest release's notes are what the app shows when it offers the
-update.
+What changed in each release of WestPlay-Rebuild. The newest release's notes are what the app shows when it offers
+the update.
 
 ## 2.4.1 (2026-11-17)
 - Liquid Glass, as on iOS 26: the sidebar, the Dashboard's widgets, Apple Music's bar, buttons, mini player and

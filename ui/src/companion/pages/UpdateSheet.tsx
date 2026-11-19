@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { shownVersion } from '../bridge'
 import { Button, Note, Tick } from '../room/parts'
 import { banner, explain, useGameRunning, useWords } from '../room/room'
 import { useScreen } from '../room/screen'
@@ -45,10 +46,10 @@ export function UpdateSheet({ cw, offer, close }: { cw: CompanionWords; offer: O
       <section
         className="cp-sheet"
         role="dialog"
-        aria-label={w.title.replace('{version}', offer.version)}
+        aria-label={w.title.replace('{version}', shownVersion(offer.version))}
         onClick={(event) => event.stopPropagation()}
       >
-        <h2>{w.title.replace('{version}', offer.version)}</h2>
+        <h2>{w.title.replace('{version}', shownVersion(offer.version))}</h2>
         <p>{w.sub}</p>
         {working ? (
           <ol className="ob-stages cp-sheet-steps">

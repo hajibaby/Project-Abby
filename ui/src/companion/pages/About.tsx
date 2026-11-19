@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { appVersion } from '../bridge'
+import { appVersion, shownVersion } from '../bridge'
 import { Button, Group, Panel, Row } from '../room/parts'
 import { banner } from '../room/room'
 import { GLOW, useScreenAt } from '../room/screen'
@@ -65,7 +65,7 @@ export function About({ status, setup, cw, update, showUpdate }: PageProps) {
         {update ? (
           <Row
             title={cw.update.row}
-            value={cw.update.available.replace('{version}', update.version)}
+            value={cw.update.available.replace('{version}', shownVersion(update.version))}
             link
             onClick={showUpdate}
           />

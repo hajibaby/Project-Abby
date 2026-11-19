@@ -17,7 +17,7 @@ describe('the HVT map message', () => {
   })
 
   it('says it in the game language, or English', () => {
-    expect(hvtMapMessage('en_us')).toBe('Maps by HVT are not allowed in WestPlay. Contact WestPlay to learn more.')
+    expect(hvtMapMessage('en_us')).toBe('Maps by HVT are not allowed in WestPlay-Rebuild. Contact WestPlay-Rebuild to learn more.')
     expect(hvtMapMessage('tr_tr')).toMatch(/^HVT haritalarına/)
     expect(hvtMapMessage('xx_mod')).toBe(HVT_MAP_MESSAGES.en_us)
     expect(hvtMapMessage(null)).toBe(HVT_MAP_MESSAGES.en_us)

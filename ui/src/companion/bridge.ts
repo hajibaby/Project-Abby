@@ -42,10 +42,19 @@ export function on<T>(event: string, handler: (payload: T) => void): () => void 
   }
 }
 
-/** WestPlay's version: the app's own; in the preview, the workspace's (vite.config.ts). */
+/** WestPlay's version: the app's own; in the preview, the workspace's (vite.config.ts). Shown as people read it. */
 export function appVersion(): Promise<string> {
-  if (IN_APP) return import('@tauri-apps/api/app').then((app) => app.getVersion())
-  return Promise.resolve(__WESTPLAY_VERSION__)
+  if (IN_APP) return import('@tauri-apps/api/app').then((app) => app.getVersion()).then(shownVersion)
+  return Promise.resolve(shownVersion(__WESTPLAY_VERSION__))
+}
+
+/**
+ * A version as the player reads it (owner 2026-11-19): WestPlay-Rebuild's builds carry their maker in the
+ * version's pre-release part, `2.4.1-by-dwan`, which reads as "2.4.1 by Dwan". Any other version is as it is.
+ */
+export function shownVersion(version: string): string {
+  const by = /^(\d+\.\d+\.\d+)-by-([a-z]+)$/i.exec(version)
+  return by ? `${by[1]} by ${by[2][0].toUpperCase()}${by[2].slice(1)}` : version
 }
 
 /** In the preview only: `?tutorial` (or `?tutorial=launch`) opens the tutorial, as the onboarding's end does. */

@@ -1900,8 +1900,8 @@ pub fn tell_already_running() {
     unsafe {
         MessageBoxW(
             None,
-            windows::core::w!("WestPlay is already running. Find it in the taskbar or the notification area."),
-            windows::core::w!("WestPlay"),
+            windows::core::w!("WestPlay-Rebuild is already running. Find it in the taskbar or the notification area."),
+            windows::core::w!("WestPlay-Rebuild"),
             MB_OK | MB_ICONINFORMATION,
         );
     }

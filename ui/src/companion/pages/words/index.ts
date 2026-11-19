@@ -10,12 +10,12 @@
  */
 export interface CompanionWords {
   sections: Record<SectionId, string>
-  /** The list's line under WestPlay's name: where WestPlay is now. */
+  /** The list's line under WestPlay-Rebuild's name: where WestPlay-Rebuild is now. */
   state: {
     starting: string
     stopped: string
     noGame: string
-    /** The player's truck isn't one WestPlay shows in. */
+    /** The player's truck isn't one WestPlay-Rebuild shows in. */
     unsupported: string
     notInCab: string
     live: string
@@ -63,10 +63,10 @@ export interface CompanionWords {
     truckScreen: string
     /** `{fps}` */
     screenLive: string
-    /** The truck screen's row, in a truck WestPlay doesn't show in. */
+    /** The truck screen's row, in a truck WestPlay-Rebuild doesn't show in. */
     screenUnsupported: string
     screenNotInView: string
-    /** The graphics card the screen is drawn on (its group is titled with `about.gpu`): WestPlay's pick, or
+    /** The graphics card the screen is drawn on (its group is titled with `about.gpu`): WestPlay-Rebuild's pick, or
      * one the player chose. */
     gpuAuto: string
     gpuAutoDetail: string
@@ -199,7 +199,7 @@ export interface CompanionWords {
     webview: string
     waitingForGame: string
     log: string
-    /** The app's own log (app.log), with where it is: Documents, or WestPlay's folder where Documents refused it. */
+    /** The app's own log (app.log), with where it is: Documents, or WestPlay-Rebuild's folder where Documents refused it. */
     appLog: string
     copy: string
     copied: { title: string; text: string }
