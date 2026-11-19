@@ -17,6 +17,8 @@ export interface Settings {
   keybinds: Record<KeybindId, Binding>
   screen: {
     truckStrip: TruckStrip
+    /** The most frames a second the screen hands the game. */
+    frameRate: FrameRate
   }
   /** How the screen looks (Customize): a wallpaper's id and one of the player's icon sets, by name; `null`:
    * none chosen (the cab's default wallpaper, WestPlay's own icons). */
@@ -55,6 +57,9 @@ export type CoachSpeakers = 'driver' | 'passengers'
 
 /** Mirrors `westplay_host::settings::TruckStrip`: the truck's own strip beside WestPlay, kept or not. */
 export type TruckStrip = 'auto' | 'off'
+
+/** Mirrors `westplay_host::settings::FrameRate`: the screen hands the game 60 frames a second, or 30. */
+export type FrameRate = 'sixty' | 'thirty'
 
 /** Mirrors `westplay_host::settings::KeyCode`: a key of the keyboard or a button of the mouse, as Windows
  * numbers it (its virtual-key code: 0x05 the mouse's back button, 0x31 the 1 key, 0xA4 Left Alt). */

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { LEAST_PACE, displayClock, displayFrameMs, framesApart, mapFrameDue } from './frameCap'
+import { LEAST_PACE, displayClock, displayFrameMs, framesApart, leastPace, mapFrameDue } from './frameCap'
 
 /** The display's frames over `seconds` at `hz` (each a little early or late by `waver` of a frame, in turn): those
- * the map is drawn on, as liveMap.ts asks. */
-function drawn(hz: number, seconds = 2, waver = 0): number[] {
+ * the map is drawn on, as liveMap.ts asks, the host handing the game `frameRate` a second. */
+function drawn(hz: number, seconds = 2, waver = 0, frameRate = 60): number[] {
   const clock = displayClock()
   let last = -Infinity
   const at: number[] = []
   for (let tick = 0; tick < hz * seconds; tick++) {
     const now = ((tick + (tick % 2 ? waver : -waver)) * 1000) / hz
     const frameMs = clock.tick(now)
-    if (!mapFrameDue(now, last, frameMs)) continue
+    if (!mapFrameDue(now, last, frameMs, frameRate)) continue
     last = now
     at.push(now)
   }
@@ -89,5 +89,24 @@ describe('the map drawn evenly, never fewer than 70 a second', () => {
 
   it('draws at once after a pause', () => {
     expect(mapFrameDue(5000, 100, 1000 / 144)).toBe(true)
+  })
+})
+
+describe('the map drawn for the 30 a second the player chose', () => {
+  it('evenly, never fewer than 35 a second, half as often on a fast display', () => {
+    expect(leastPace(30)).toBe(35)
+    for (const [hz, every] of [
+      [60, 1],
+      [75, 2],
+      [120, 3],
+      [144, 4],
+      [165, 4],
+      [240, 6],
+    ] as const) {
+      const at = drawn(hz, 2, 0, 30)
+      const gaps = new Set(at.slice(1).map((time, i) => Math.round(((time - at[i]) * hz) / 1000)))
+      expect(gaps, `${hz} Hz`).toEqual(new Set([every]))
+      expect(hz / every).toBeGreaterThanOrEqual(35)
+    }
   })
 })

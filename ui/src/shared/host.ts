@@ -111,6 +111,8 @@ export type HostMessage =
       buildings?: boolean
       /** Whether its roads rise to their real heights. */
       roads?: boolean
+      /** The most frames a second the host hands the game (60 or 30: `settings::FrameRate`). */
+      frameRate?: number
       /** The player's own tone curve (Settings › Equalizer), and whether it plays (Custom) or not (Recommended). */
       equalizer?: Equalizer
       equalizerCustom?: boolean
@@ -189,6 +191,9 @@ export type HostMessage =
   /** Whether the game's window shows (`false`: minimised, or on another desktop; in front or not: Lossless
    * Scaling's window is in front of it). */
   | { type: 'gameShown'; shown: boolean }
+  /** Whether the game draws WestPlay's screen (or the cab, in a tablet truck): the map is drawn only while it does
+   * (no game: as if it did). */
+  | { type: 'screenInView'; inView: boolean }
   /** The player's stops along the route `id`: their map nodes' indices in it, ascending (not WestPlay's own
    * waypoints, nor the destination). */
   | { type: 'routeStops'; id: number | null; stops: number[] }

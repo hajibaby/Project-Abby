@@ -4,18 +4,34 @@ import { VideoWidget } from '../apps/youtube/VideoWidget'
 import { NextGlyph, NoteGlyph, PauseGlyph, PlayGlyph, PreviousGlyph } from '../apps/music/glyphs'
 import { TrackSlide } from '../apps/music/TrackSlide'
 import { useTrackTransition } from '../apps/music/useTrackTransition'
-import { playOrPause, skip, useSpotify, useSpotifySource } from '../apps/spotify/spotify'
+import {
+  playOrPause,
+  skip,
+  useSpotify,
+  useSpotifySource,
+  currentTrack as spotifyTrack,
+  useAsked as askSpotify,
+  positionOf as spotifyPosition,
+  seek as seekSpotify,
+  useNow as spotifyNow,
+} from '../apps/spotify/spotify'
 import {
   playOrPause as playOrPauseAppleMusic,
   skip as skipAppleMusic,
   useAppleMusic,
   useAppleMusicSource,
+  currentTrack as appleTrack,
+  useAsked as askApple,
+  positionOf as applePosition,
+  seek as seekApple,
+  useNow as appleNow,
 } from '../apps/music/appleMusic'
 import {
   playOrPause as playOrPauseYouTubeMusic,
   skip as skipYouTubeMusic,
   useYouTubeMusic,
   useYouTubeMusicSource,
+  useAsked as askYouTubeMusic,
 } from '../apps/youtubeMusic/youtubeMusic'
 import { playOrPause as playOrPausePlayer, skip as skipPlayer, usePlayer, usePlayerSource } from '../apps/player/player'
 import type { MediaAction, MediaSource } from '../../shared/media'
@@ -30,6 +46,8 @@ import { weatherView } from './weather'
 import { WeatherGlyph } from './WeatherGlyph'
 import { EMPTY, useDestinationView, useGuided } from './widgetState'
 import { cabClock } from '../../shared/host'
+import { LyricsLines } from '../apps/Lyrics'
+import type { Lyrics } from '../../shared/host'
 
 /**
  * Now Playing: what plays, the video YouTube plays first (VideoWidget), then the Spotify app's music, then
@@ -47,6 +65,52 @@ export function NowPlayingWidget() {
       {shown && showing === 'youtubeMusic' && youtubeMusic && <YouTubeMusicWidget youtubeMusic={youtubeMusic} />}
       {shown && showing === 'player' && player && <PlayerWidget player={player} />}
       {shown && showing === null && <MusicWidget source={null} artwork={null} onControl={() => {}} />}
+    </div>
+  )
+}
+
+/**
+ * The song's words under Now Playing, in the app's own words (Spotify's and Apple Music's synced lines, YouTube
+ * Music's as they come, either scrolling in the box); nothing for Player or a video, which have none, so the
+ * card takes the panel there.
+ */
+export function NowPlayingLyrics() {
+  const words = useText()
+  const { showing } = useNowPlaying()
+  const sp = useSpotify((s) => s.playback)
+  const am = useAppleMusic((s) => s.playback)
+  const yt = useYouTubeMusic((s) => s.playback)
+  const sTrack = spotifyTrack(sp)
+  const aTrack = appleTrack(am)
+  const sAsked = askSpotify(sTrack ? { ask: 'lyrics', uri: sTrack.uri } : null)
+  const aAsked = askApple(aTrack ? { ask: 'lyrics', id: aTrack.id } : null)
+  const yAsked = askYouTubeMusic(yt ? { ask: 'lyrics', video: yt.track.video } : null)
+  const sNow = spotifyNow(Boolean(sp?.playing))
+  const aNow = appleNow(Boolean(am?.playing))
+  if (showing === null || showing === 'player' || showing === 'video') return null
+  const app = showing === 'spotify' ? words.spotify : showing === 'appleMusic' ? words.appleMusic : words.youtubeMusic
+  const asked = showing === 'spotify' ? sAsked : showing === 'appleMusic' ? aAsked : yAsked
+  const lyrics: Lyrics | null = showing === 'spotify' ? sAsked.answer : showing === 'appleMusic' ? aAsked.answer : null
+  const position = showing === 'spotify' && sp ? spotifyPosition(sp, sNow) : showing === 'appleMusic' && am ? applePosition(am, aNow) : 0
+  const plain = showing === 'youtubeMusic' ? yAsked.answer?.text : null
+  return (
+    <div className="tgx-lyrics" aria-label={app.lyrics}>
+      {lyrics && lyrics.lines.length > 0 ? (
+        <LyricsLines
+          lyrics={lyrics}
+          position={position}
+          onSeek={showing === 'spotify' ? seekSpotify : seekApple}
+          className="tgx-lyrics-lines"
+        />
+      ) : (
+        <div className="tgx-lyrics-scroll">
+          {plain ? (
+            <p className="tgx-lyrics-text">{plain}</p>
+          ) : asked.failed || (lyrics !== null && lyrics.lines.length === 0) ? (
+            <p className="tgx-lyrics-empty">{app.noLyrics}</p>
+          ) : null}
+        </div>
+      )}
     </div>
   )
 }

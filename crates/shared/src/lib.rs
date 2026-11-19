@@ -79,7 +79,8 @@ pub fn screen_layouts() -> &'static [ScreenLayout] {
 /// 2024) 19.87 x 11.35 cm (1.750:1); the DAF 2021's 22.37 x 12.58 cm and the Renault T 2024's 19.93 x 11.21 cm,
 /// 16:9, the frame's own. The Coaches DLC's (2026-11-12, their interiors' models' `gps.tobj` pieces, each showing
 /// its script's whole screen): the Scania Touring's 19.43 x 11.08 cm (1.754:1, its corners rounded), the MAN Lion's
-/// Coach 2024's 15.69 x 9.61 cm (1.633:1).
+/// Coach 2024's 15.69 x 9.61 cm (1.633:1). The MAN TGX 2020's 29.49 x 11.20 cm (2.633:1, owner 2026-11-19: WestPlay's
+/// whole wide display).
 pub fn page_height(index: usize) -> u32 {
     match screen_layouts().get(index).map(|layout| layout.id) {
         Some("generic") => 793,
@@ -92,6 +93,7 @@ pub fn page_height(index: usize) -> u32 {
         Some("ob-gps") => 744,
         Some("scania-touring") => 730,
         Some("man-lions-24") => 784,
+        Some("man-tgx-2020") => 486,
         _ => SCREEN_HEIGHT,
     }
 }
@@ -1054,6 +1056,8 @@ mod tests {
         // The Coaches DLC's: 1280 x 730 is 1.753:1 (the Scania Touring's 1.754), 784 1.633 (the MAN Lion's Coach's).
         assert_eq!(page_height(index("scania-touring")), 730);
         assert_eq!(page_height(index("man-lions-24")), 784);
+        // The MAN TGX 2020's wide display: 1280 x 486 is 2.634:1 (its 2.633).
+        assert_eq!(page_height(index("man-tgx-2020")), 486);
         assert_eq!(page_height(index("daf-2021")), SCREEN_HEIGHT);
         assert_eq!(page_height(index("renault-t-2024")), SCREEN_HEIGHT);
         assert_eq!(page_height(screen_layouts().len()), SCREEN_HEIGHT);
@@ -1207,6 +1211,7 @@ mod tests {
         // A truck's own layout is its own.
         assert!(screen_supported(layout("daf-2021"), "vehicle.daf.2021"));
         assert!(screen_supported(layout("iveco-sway"), "vehicle.iveco.sway"));
+        assert!(screen_supported(layout("man-tgx-2020"), "vehicle.man.tgx_2020"));
         assert!(!screen_supported(screen_layouts().len(), "vehicle.scania.s_2016"));
     }
 

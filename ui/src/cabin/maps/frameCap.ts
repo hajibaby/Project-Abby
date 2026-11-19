@@ -8,17 +8,27 @@
  * steps", even on an RTX 4080; the map drew each in 1-2 ms). Measured by simulating the two clocks: drawn evenly at
  * 70 a second or more, 60 new frames reach the game at every display rate, its frames' timing wavering by 2 ms;
  * drawn evenly at exactly 60 (every 2nd at 120 Hz), as few as 47.
+ *
+ * The player may have the host hand the game 30 a second instead (the companion's Truck Screen, owner 2026-11-19:
+ * a laptop's graphics card shared with the game): the map is drawn for those, at [`leastPace`] of them, the same
+ * share above the host's pace (35 a second or more: every 4th display frame at 144 or 165 Hz, not every 2nd).
  */
 
-/** The fewest the map is drawn a second when it isn't drawn on every display frame. */
+/** The fewest the map is drawn a second when it isn't drawn on every display frame, for the host's 60. */
 export const LEAST_PACE = 70
 /** How many display frames' lengths the display's is measured over (the mean of their middle half: a frame the page
  * was late for doesn't move it, nor frames whose timing wavers either way). */
 const MEASURED = 32
 
-/** The display frames from one the map is drawn on to the next, at a display frame of `frameMs`. */
-export function framesApart(frameMs: number): number {
-  return Math.max(1, Math.floor(1000 / frameMs / LEAST_PACE))
+/** The fewest the map is drawn a second, the host handing the game `frameRate` a second. */
+export function leastPace(frameRate = 60): number {
+  return (LEAST_PACE * frameRate) / 60
+}
+
+/** The display frames from one the map is drawn on to the next, at a display frame of `frameMs`, the host handing
+ * the game `frameRate` a second. */
+export function framesApart(frameMs: number, frameRate = 60): number {
+  return Math.max(1, Math.floor(1000 / frameMs / leastPace(frameRate)))
 }
 
 /** The display's frame length, ms, from the times between the last display frames (`gaps`, newest last); a 60th
@@ -33,8 +43,8 @@ export function displayFrameMs(gaps: readonly number[]): number {
 /** Whether the display frame at `now` is one the map is drawn on, the map last drawn at `last` (ms): when
  * [`framesApart`] frames have gone by since (half a frame early is in time: a frame's timing wavers). After a pause,
  * at once. */
-export function mapFrameDue(now: number, last: number, frameMs: number): boolean {
-  return now - last >= (framesApart(frameMs) - 0.5) * frameMs
+export function mapFrameDue(now: number, last: number, frameMs: number, frameRate = 60): boolean {
+  return now - last >= (framesApart(frameMs, frameRate) - 0.5) * frameMs
 }
 
 /** The display's frames as they come: their lengths, kept for [`displayFrameMs`]. */

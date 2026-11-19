@@ -104,6 +104,7 @@ const SHOWN_PARTS: &[(&str, ShownPart)] = &[
     ("iveco-sway", ShownPart { left: 0.0025, right: 0.9975, top: 0.0, bottom: 1.0 }),
     ("renault-t-2024", ShownPart { left: 0.005, right: 0.995, top: 0.005, bottom: 0.995 }),
     ("volvo-fh", ShownPart { left: 0.0054, right: 0.9946, top: 0.0055, bottom: 0.9945 }),
+    ("man-tgx-2020", ShownPart { left: 0.0003, right: 0.9997, top: 0.0029, bottom: 0.9971 }),
 ];
 
 /// A screen of the game's own whose script is a bare window (no "screen on" group): WestPlay's image goes on the part
@@ -149,6 +150,19 @@ const BUS_SCREENS: &[(&str, &str)] = &[
     ("def/vehicle/bus/man.lions_24/interior/computers.sui", "ui/dashboard/man_lions_24_gps.sii"),
 ];
 const BUS_SIZE: &str = "gps_drawable_size: (1024, 512)";
+/// The MAN TGX 2020's screens files (every interior includes one: km/h or mph), naming its script at 1024 x 512.
+/// Made [`WIDE_SIZE`], twice that (the same 2:1, so the display shows the same of it), on their own (owner 2026-11-19).
+const WIDE_SCREENS: &[(&str, &str)] = &[
+    ("def/vehicle/truck/man.tgx_2020/interior/computers.sui", "ui/dashboard/man_tgx_2020_gps.sii"),
+    ("def/vehicle/truck/man.tgx_2020/interior/computers_mph.sui", "ui/dashboard/man_tgx_2020_gps.sii"),
+];
+const WIDE_SIZE: &str = "gps_drawable_size: (2048, 1024)";
+
+/// The screens files made a size of WestPlay's for its screen (path, script and size): the coaches' and the TGX's.
+fn sized_screens() -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
+    let bus = BUS_SCREENS.iter().map(|&(path, script)| (path, script, BUS_SIZE));
+    bus.chain(WIDE_SCREENS.iter().map(|&(path, script)| (path, script, WIDE_SIZE)))
+}
 /// The stock GPS screen's script.
 const STOCK_GPS: &str = "ui/gps.sii";
 
@@ -390,8 +404,8 @@ pub fn build(
             }
         }
     }
-    // The coaches' screens drawn sharp, where their screens are WestPlay's.
-    let (sized, why) = bus_screens_files(game, &built.patched);
+    // The coaches' and MAN TGX's screens drawn sharp, where their screens are WestPlay's.
+    let (sized, why) = sized_screens_files(game, &built.patched);
     files.extend(sized);
     if let Some(why) = why {
         built.not_sharp.get_or_insert(why);
@@ -433,14 +447,13 @@ fn game_screen(index: usize) -> bool {
     id != TABLET && !OWN_SCREENS.iter().any(|own| own.layout == id)
 }
 
-/// The coaches' screens files ([`BUS_SCREENS`]) made [`BUS_SIZE`], of those whose script's layout is among `patched`
-/// (WestPlay's screens in the mod); and why one couldn't be made, if one couldn't.
-fn bus_screens_files(game: &GameFiles, patched: &[&str]) -> (Vec<(String, Vec<u8>)>, Option<String>) {
+/// The coaches' and MAN TGX's screens files made WestPlay's size, where their screens are patched; and why one
+/// couldn't be made, if one couldn't.
+fn sized_screens_files(game: &GameFiles, patched: &[&str]) -> (Vec<(String, Vec<u8>)>, Option<String>) {
     let (mut files, mut why) = (Vec::new(), None);
-    for &(path, script) in BUS_SCREENS {
-        let ours =
-            screen_layouts().iter().any(|layout| layout.gps_scripts.contains(&script) && patched.contains(&layout.id));
-        match sized_screens_file(game, path, script, BUS_SIZE) {
+    for (path, script, size) in sized_screens() {
+        let ours = screen_layouts().iter().any(|layout| layout.gps_scripts.contains(&script) && patched.contains(&layout.id));
+        match sized_screens_file(game, path, script, size) {
             Ok(Some(sized)) if ours => files.push((path.to_owned(), sized)),
             Ok(_) => {}
             Err(problem) => {
@@ -451,11 +464,9 @@ fn bus_screens_files(game: &GameFiles, patched: &[&str]) -> (Vec<(String, Vec<u8
     (files, why)
 }
 
-/// Whether the mod built at `built` (WestPlay's `.scs`) has the screens the game draws itself as `game` (the installed
-/// game) would make them now: each of their scripts patched from the game's own, the same, none the game no longer
-/// has, and the coaches' screens files with them. Not so once a DLC with a screen of WestPlay's is installed after
-/// the mod was made (a player's Coaches DLC, 2026-11-15: the coaches showed the game's navigation), or a game update
-/// changes a script.
+/// Whether the mod built at `built` (WestPlay's `.scs`) has the screens the game draws itself as `game` would make
+/// them now, plus size overrides for the Coaches DLC and MAN TGX 2020 screens. Not so after a screen DLC is installed
+/// since the mod was made, or a game update changes a script.
 pub fn game_screens_current(game: &GameFiles, built: &Path) -> bool {
     let Ok(archive) = Archive::open(built) else { return false };
     let ours = GameFiles::new(vec![Mount::Archive(archive)]);
@@ -472,8 +483,8 @@ pub fn game_screens_current(game: &GameFiles, built: &Path) -> bool {
             patched.push(layout.id);
         }
     }
-    let (sized, _) = bus_screens_files(game, &patched);
-    BUS_SCREENS.iter().all(|&(path, _)| same(path, sized.iter().find(|(at, _)| at == path).map(|(_, bytes)| bytes)))
+    let (sized, _) = sized_screens_files(game, &patched);
+    sized_screens().all(|(path, _, _)| same(path, sized.iter().find(|(at, _)| at == path).map(|(_, bytes)| bytes)))
 }
 
 /// Writes the mod into `mod_dir` (WestPlay's own folder), replacing the one there whole: written beside it
@@ -1110,7 +1121,7 @@ mod tests {
     }
 
     #[test]
-    fn the_coaches_screens_files_draw_their_screens_at_the_volvo_fhs_size() {
+    fn screens_files_draw_their_screens_at_westplays_sharp_size() {
         let root = std::env::temp_dir().join(format!("westplay-sharp-coaches-{}", std::process::id()));
         let files = GameFiles::new(vec![westplay_mapdata::files::Mount::Folder(root.clone())]);
         // As the Coaches DLC has them (2026-11-12): the Scania's GPS first, the MAN's after its dashboard.
@@ -1139,8 +1150,20 @@ mod tests {
             std::fs::write(root.join(path), text.replace(script, "ui/dashboard/other_gps.sii")).unwrap();
             assert!(sized_screens_file(&files, path, script, BUS_SIZE).is_err());
         }
+        for &(path, script) in WIDE_SCREENS {
+            let text = format!("\tgps_path: \"/{script}\"\n\tgps_drawable_size: (1024, 512)\n");
+            std::fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
+            std::fs::write(root.join(path), &text).unwrap();
+            let sized = sized_screens_file(&files, path, script, WIDE_SIZE).unwrap().unwrap();
+            assert_eq!(String::from_utf8(sized).unwrap(), text.replace("(1024, 512)", "(2048, 1024)"));
+            std::fs::remove_file(root.join(path)).unwrap();
+            assert_eq!(sized_screens_file(&files, path, script, WIDE_SIZE), Ok(None));
+        }
         // Each a layout's: the coaches' screens WestPlay's.
         for (_, script) in BUS_SCREENS {
+            assert!(screen_layouts().iter().any(|layout| layout.gps_scripts.contains(script)), "{script}");
+        }
+        for (_, script) in WIDE_SCREENS {
             assert!(screen_layouts().iter().any(|layout| layout.gps_scripts.contains(script)), "{script}");
         }
         std::fs::remove_dir_all(&root).unwrap();

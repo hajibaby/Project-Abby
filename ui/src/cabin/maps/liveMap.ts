@@ -745,11 +745,17 @@ function place() {
     const display = displayClock()
     frame = requestAnimationFrame(function step(now) {
       frame = requestAnimationFrame(step)
+      const frameMs = display.tick(now)
+      // The game not drawing WestPlay's screen: the map held still, no one to see it (the host's `screenInView`; a
+      // player's log, 2026-11-19: drawn unseen for 20 minutes, a quarter of a laptop's graphics card). Back in view,
+      // it moves on at once, from where the truck is now.
+      const { screenInView, frameRate } = useLive.getState()
+      if (!screenInView) return
       // On every display frame, or evenly every few on a fast one (frameCap.ts): each frame drawn here redraws every
       // 3D building in view (a player's log, 2026-10-27: the cab page's share up to 4x in towns), and the host hands
-      // the game a new one in each of its 60 a second only if they come evenly and more often than that.
-      const frameMs = display.tick(now)
-      if (!mapFrameDue(now, lastFrame, frameMs)) return
+      // the game a new one in each of its 60 (or the player's 30) a second only if they come evenly and more often
+      // than that.
+      if (!mapFrameDue(now, lastFrame, frameMs, frameRate)) return
       const dt = Math.min(now - lastFrame, 100)
       lastFrame = now
       syncAppearance(current)

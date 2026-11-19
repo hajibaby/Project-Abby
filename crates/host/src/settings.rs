@@ -339,6 +339,29 @@ pub struct Binding {
 pub struct ScreenSettings {
     #[serde(deserialize_with = "lenient")]
     pub truck_strip: TruckStrip,
+    /// The most frames a second the screen hands the game (the companion's Truck Screen).
+    #[serde(deserialize_with = "lenient")]
+    pub frame_rate: FrameRate,
+}
+
+/// The most frames a second WestPlay's screen hands the game, and its map is drawn for (owner 2026-11-19: a
+/// laptop's RTX 3050 shared with the game, the game down to 25-45 fps while the map moved, 60 with it still): 60,
+/// or 30 for a graphics card the game needs whole.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FrameRate {
+    #[default]
+    Sixty,
+    Thirty,
+}
+
+impl FrameRate {
+    pub fn per_second(self) -> u32 {
+        match self {
+            Self::Sixty => 60,
+            Self::Thirty => 30,
+        }
+    }
 }
 
 /// The truck's own strip beside WestPlay (the Scania Smart Dash's, the DAF's status bar): kept where the
@@ -520,7 +543,7 @@ mod tests {
                 volume_up: Binding { key: KeyCode::new(0x6b).unwrap(), with_interaction_key: false },
                 ..Keybinds::default()
             },
-            screen: ScreenSettings { truck_strip: TruckStrip::Off },
+            screen: ScreenSettings { truck_strip: TruckStrip::Off, frame_rate: FrameRate::Thirty },
             look: LookSettings {
                 wallpaper: Some("custom:Dusk".into()),
                 icon_set: Some("Retro".into()),
@@ -541,6 +564,7 @@ mod tests {
         assert!(json.contains("\"key\": 5"), "{json}");
         assert!(json.contains("\"mode\": \"toggle\""), "{json}");
         assert!(json.contains("\"truckStrip\": \"off\""), "{json}");
+        assert!(json.contains("\"frameRate\": \"thirty\""), "{json}");
         assert!(json.contains("\"language\": \"pt_br\""), "{json}");
         assert_eq!(parse(&json).unwrap(), settings);
     }
@@ -566,6 +590,8 @@ mod tests {
         );
         // Files from before the truck strip was a setting keep it on Auto.
         assert_eq!(partial.screen.truck_strip, TruckStrip::Auto);
+        // And from before the frame rate was: 60.
+        assert_eq!(partial.screen.frame_rate, FrameRate::Sixty);
         // And from before the GPU was: WestPlay picks it.
         assert_eq!(partial.graphics.gpu, None);
         // And from before the map's buildings and roads could be switched: they stay on.
@@ -595,6 +621,9 @@ mod tests {
         let settings = parse(r#"{"screen": {"truckStrip": "sideways"}, "interaction": {"key": "rightCtrl"}}"#).unwrap();
         assert_eq!(settings.screen.truck_strip, TruckStrip::Auto);
         assert_eq!(settings.interaction.key.virtual_key(), 0xa3);
+        let settings = parse(r#"{"screen": {"truckStrip": "off", "frameRate": 144}}"#).unwrap();
+        assert_eq!(settings.screen.frame_rate, FrameRate::Sixty);
+        assert_eq!(settings.screen.truck_strip, TruckStrip::Off);
         // A key no keyboard has, and a binding missing its key: their defaults.
         let settings =
             parse(r#"{"version": 2, "interaction": {"key": 999}, "keybinds": {"volumeUp": {"key": 300}}}"#).unwrap();

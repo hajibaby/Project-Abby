@@ -72,6 +72,12 @@ export interface CompanionWords {
     gpuAutoDetail: string
     gpuInUse: string
     gpuNote: string
+    /** The most frames a second the screen hands the game (owner 2026-11-19): 60, or 30 for a graphics card the game
+     * needs whole; the note says when to pick 30. */
+    frameRate: string
+    frameRate60Detail: string
+    frameRate30Detail: string
+    frameRateNote: string
     /** The coach speakers (owner 2026-11-13): a coach plays through its driver's pair, or through every unit over
      * the passengers' seats; a choice here, never in the cab, with a word for players with weak processors: the
      * coach driven's own count (`coachNote`, `{n}`), or none outside a coach (`coachNoteAny`, the group greyed). */

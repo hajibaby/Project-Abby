@@ -36,6 +36,7 @@ describe('screenProfile', () => {
     expect(screenProfile('generic', scaniaS).scale).toBe(1.7)
     expect(screenProfile('generic', truck('mercedes', 'vehicle.mercedes.actros'))).toBe(FALLBACK_PROFILE)
     expect(screenProfile('daf-2021', dafXg).oemStrip).toBe('daf-2021')
+    expect(screenProfile('man-tgx-2020', truck('man', 'vehicle.man.tgx_2020')).musicPanel).toBe(true)
   })
 
   it('accepts model ids with or without the vehicle prefix', () => {

@@ -4,7 +4,8 @@ import { useCabin } from '../state/store'
 import { useMapGrown } from './idle'
 import { MapView } from './MapView'
 import { useAnyWidget } from './widgetState'
-import { DestinationWidget, NowPlayingWidget, WeatherWidget } from './widgets'
+import { DestinationWidget, NowPlayingLyrics, NowPlayingWidget, WeatherWidget } from './widgets'
+import { useScreenProfile } from '../state/hooks'
 import './dashboard.css'
 
 /** Must match --motion-duration in shell.css: how long the map takes to grow or shrink. */
@@ -24,26 +25,46 @@ type Growth = 'rest' | 'wide' | 'grown' | 'shrinking'
  * 2026-11-03; a setting, Settings › Dashboard).
  */
 export function Dashboard() {
+  // The TGX 2020's wide screen splits into map and music (screen.ts): with Now Playing turned off there's no
+  // music to show, so its widgets take the usual column there instead.
+  const wide = useScreenProfile().musicPanel === true
+  const nowPlaying = useCabin((state) => state.dashboardWidgets.nowPlaying)
+  const musicPanel = wide && nowPlaying
   // No widget to show (those turned on in Settings have nothing, and no route): the map has the whole width.
   const anyWidget = useAnyWidget()
   const growing = useCabin((state) => state.mapGrows)
-  const grown = useMapGrown(growing && anyWidget)
+  const grown = useMapGrown(!musicPanel && growing && anyWidget)
   const growth = useGrowth(grown)
   const classes = ['screen', 'dashboard']
-  if (anyWidget) classes.push('has-widgets')
+  if (musicPanel) classes.push('has-music-panel')
+  else if (anyWidget) classes.push('has-widgets')
   if (growth !== 'rest') classes.push('map-wide')
   if (growth === 'grown') classes.push('map-grown')
   if (growth === 'grown' || growth === 'shrinking') classes.push('map-moving')
   return (
     <section className={classes.join(' ')} aria-label="Dashboard">
       <MapView />
-      <div className="widgets" hidden={!anyWidget}>
-        <GuidanceCard variant="widget" />
-        <NowPlayingWidget />
-        <DestinationWidget />
-        <WeatherWidget />
-      </div>
+      {musicPanel ? (
+        <NowPlayingPanel />
+      ) : (
+        <div className="widgets" hidden={!anyWidget}>
+          <GuidanceCard variant="widget" />
+          <NowPlayingWidget />
+          <DestinationWidget />
+          <WeatherWidget />
+        </div>
+      )}
     </section>
+  )
+}
+
+/** The wide screen's music beside the map: Now Playing, and the song's words under it (the Dashboard's alone). */
+function NowPlayingPanel() {
+  return (
+    <aside className="tgx-music-panel">
+      <NowPlayingWidget />
+      <NowPlayingLyrics />
+    </aside>
   )
 }
 

@@ -6,7 +6,7 @@
 //! the Scania S and R with their 7" screen among them); the DAF 2021 (XF, XG, XG+) names
 //! `daf_2021_gps.sii`; the Scania S and R's Smart Dash interior (`interior/computers_2025.sui`)
 //! `scania_2025_gps.sii`; the Renault T's 2024 interior `renault_t_2024_gps.sii`; the Iveco S-Way's
-//! `iveco_sway_ic10_gps.sii` (its UK interiors' `iveco_sway_ic10_gps_mph.sii`).
+//! `iveco_sway_ic10_gps.sii` (its UK interiors' `iveco_sway_ic10_gps_mph.sii`); the MAN TGX 2020 `man_tgx_2020_gps.sii`.
 
 use westplay_mapdata::files::GameFiles;
 
@@ -131,6 +131,13 @@ pub const TRUCKS: &[Truck] = &[
         name: "MAN Lion's Coach (2024)",
         source: Source::Bus("man.lions_24"),
         layout: Some("man-lions-24"),
+    },
+    // MAN TGX 2020 (DLC; its GPS screen is the full wide display).
+    Truck {
+        id: "man-tgx-2020",
+        name: "MAN TGX (2020)",
+        source: Source::Game("man.tgx_2020"),
+        layout: Some("man-tgx-2020"),
     },
     // Any other truck, with WestPlay's tablet on its dashboard (owner 2026-10-24).
     Truck {
@@ -322,6 +329,14 @@ mod tests {
         // A Workshop item, by its manifest's name.
         assert_eq!(jasper(&["DAF 2021 by Jasper".into()]), Fit::Ready);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn tgx_2020_is_supported_only_when_its_own_screen_is_patched() {
+        let (files, root) = game_with(&["man.tgx_2020"]);
+        assert_eq!(fit(Kind::Ets2, &files, &[], &[], &[]).iter().find(|(truck, _)| truck.id == "man-tgx-2020").unwrap().1, Fit::NotYet);
+        assert_eq!(fit(Kind::Ets2, &files, &["man-tgx-2020"], &[], &[]).iter().find(|(truck, _)| truck.id == "man-tgx-2020").unwrap().1, Fit::Ready);
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]

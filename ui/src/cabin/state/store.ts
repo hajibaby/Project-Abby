@@ -343,6 +343,10 @@ export interface LiveState {
   gameShown: boolean
   /** The game's menu gone while it's still paused (the music comes back then, not 1.5 s later). */
   menuGone: boolean
+  /** Whether the game draws WestPlay's screen (no game: as if it did): the map is drawn only while it does. */
+  screenInView: boolean
+  /** The most frames a second the host hands the game (the companion's Truck Screen): the map drawn for them. */
+  frameRate: number
   /** The keybind last pressed in the game, and how many so far (each press a new one). */
   keybind: { action: KeybindAction; count: number } | null
   /** Whether the game runs under TruckersMP. */
@@ -386,6 +390,8 @@ export const useLive = create<LiveState>()(() => ({
   weather: null,
   gameShown: true,
   menuGone: false,
+  screenInView: true,
+  frameRate: 60,
   keybind: null,
   truckersmp: false,
   truckersmpGame: null,
@@ -557,7 +563,10 @@ function receiveHostMessage(now: () => number): (message: HostMessage) => void {
           mapBuildings: message.buildings !== false,
           mapRoads: message.roads !== false,
         })
-        useLive.setState({ chosenLanguage: typeof message.language === 'string' ? message.language : null })
+        useLive.setState({
+          chosenLanguage: typeof message.language === 'string' ? message.language : null,
+          frameRate: message.frameRate === 30 ? 30 : 60,
+        })
         setIcons({
           iconSet: message.iconSet ?? null,
           iconStyle: isIconStyle(message.iconStyle) ? message.iconStyle : 'auto',
@@ -584,6 +593,9 @@ function receiveHostMessage(now: () => number): (message: HostMessage) => void {
         break
       case 'menuGone':
         useLive.setState({ menuGone: message.gone })
+        break
+      case 'screenInView':
+        useLive.setState({ screenInView: message.inView })
         break
       case 'keybind':
         useLive.setState((live) => ({ keybind: { action: message.action, count: (live.keybind?.count ?? 0) + 1 } }))

@@ -38,9 +38,16 @@ use crate::brightness::{self, Dimmer};
 use crate::cursor::{Look, Painter, Placement};
 use crate::gpu::{Gpu, Lock, SharedFrame};
 
-/// Frames per second published to the game. Chromium renders at the monitor's refresh rate.
+/// Frames per second published to the game, at most (the player may choose fewer: [`Capture::set_max_fps`]).
+/// Chromium renders at the monitor's refresh rate.
 pub const MAX_FPS: u32 = 60;
-const FRAME_INTERVAL: Duration = Duration::from_micros(1_000_000 / MAX_FPS as u64);
+const FRAME_INTERVAL: Duration = interval_of(MAX_FPS);
+
+/// The time between frames at `fps` a second (1 to [`MAX_FPS`]).
+const fn interval_of(fps: u32) -> Duration {
+    let fps = if fps == 0 { 1 } else if fps > MAX_FPS { MAX_FPS } else { fps };
+    Duration::from_micros(1_000_000 / fps as u64)
+}
 /// Tolerance for capture timing jitter.
 const FRAME_JITTER: Duration = Duration::from_micros(1_500);
 /// Frames in the capture pool: one kept in the mailbox, one being published, one WGC draws into.
@@ -154,6 +161,12 @@ impl Capture {
     /// The screen's light from now on (0 to 1 of full: `brightness::light`); the last frame goes out again with it.
     pub fn set_light(&self, light: f32) {
         self.light.set(if light.is_finite() { light.clamp(brightness::LEAST_LIGHT, 1.0) } else { 1.0 });
+    }
+
+    /// The most of the page's frames handed the game a second from now on (the player's
+    /// `settings::FrameRate`; at most [`MAX_FPS`]).
+    pub fn set_max_fps(&self, fps: u32) {
+        self.mailbox.set_interval(interval_of(fps));
     }
 
     /// Whether what's under the cursor is light, as the frame shows it (whatever draws it: the cab, a web page, a
@@ -432,9 +445,10 @@ impl Drop for Capture {
     }
 }
 
-/// The newest captured frame not yet published, and when the next may go out: on a fixed [`MAX_FPS`]
-/// schedule (comparing against "time since the last frame" instead would halve a 75 Hz stream to 37.5
-/// fps). Its lock is only ever held to swap a frame in or out, never across GPU work (see the module).
+/// The newest captured frame not yet published, and when the next may go out: on a fixed schedule, [`MAX_FPS`]
+/// a second or the player's fewer (comparing against "time since the last frame" instead would halve a 75 Hz
+/// stream to 37.5 fps). Its lock is only ever held to swap a frame in or out, never across GPU work (see the
+/// module).
 struct Mailbox<F> {
     slot: Mutex<Slot<F>>,
 }
@@ -442,11 +456,18 @@ struct Mailbox<F> {
 struct Slot<F> {
     frame: Option<F>,
     due: Instant,
+    /// The time between frames going out.
+    interval: Duration,
 }
 
 impl<F> Mailbox<F> {
     fn new(now: Instant) -> Self {
-        Self { slot: Mutex::new(Slot { frame: None, due: now }) }
+        Self { slot: Mutex::new(Slot { frame: None, due: now, interval: FRAME_INTERVAL }) }
+    }
+
+    /// Frames go out `interval` apart from the next on.
+    fn set_interval(&self, interval: Duration) {
+        self.slot().interval = interval;
     }
 
     fn slot(&self) -> std::sync::MutexGuard<'_, Slot<F>> {
@@ -472,7 +493,8 @@ impl<F> Mailbox<F> {
     /// over from it rather than letting frames catch up.
     fn published(&self, now: Instant) {
         let mut slot = self.slot();
-        slot.due = if now >= slot.due + FRAME_INTERVAL { now + FRAME_INTERVAL } else { slot.due + FRAME_INTERVAL };
+        let interval = slot.interval;
+        slot.due = if now >= slot.due + interval { now + interval } else { slot.due + interval };
     }
 
     /// The frame taken couldn't go out: it waits again, unless a newer one came meanwhile (then it's
@@ -573,6 +595,26 @@ mod tests {
         mailbox.put(101);
         assert_eq!(flush(&mailbox, later + FRAME_INTERVAL / 2, |_| true), None);
         assert_eq!(flush(&mailbox, later + FRAME_INTERVAL, |_| true), Some(true));
+    }
+
+    #[test]
+    fn hands_over_fewer_frames_at_the_players_frame_rate() {
+        let start = Instant::now();
+        let mailbox = Mailbox::new(start);
+        mailbox.set_interval(interval_of(30));
+        // A 165 Hz stream for a second: 30 go out, on the 30 Hz grid.
+        let mut published = 0;
+        for i in 0..165u32 {
+            let now = start + Duration::from_micros(1_000_000 / 165 * u64::from(i));
+            mailbox.put(i);
+            if flush(&mailbox, now, |_| true) == Some(true) {
+                published += 1;
+            }
+        }
+        assert!((29..=31).contains(&published), "{published} in a second");
+        // Never more than MAX_FPS, nor a frame rate of none.
+        assert_eq!(interval_of(240), FRAME_INTERVAL);
+        assert_eq!(interval_of(0), Duration::from_secs(1));
     }
 
     /// What's under the cursor read from a frame on this PC's GPU: dark over its dark half, light over its light half,

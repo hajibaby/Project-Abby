@@ -4,7 +4,7 @@ import { Group, Note, Panel, Row, Status, Switch, Tick } from '../room/parts'
 import { banner } from '../room/room'
 import { GLOW, useScreenAt } from '../room/screen'
 import { type PageProps, screenState } from './page'
-import type { CoachSpeakers } from '../useSettings'
+import type { CoachSpeakers, FrameRate } from '../useSettings'
 
 /**
  * The truck's screen: where WestPlay is now (its headline), WestPlay on it or the truck's own, and the
@@ -93,10 +93,44 @@ export function ScreenPage({ status, settings, setup, cw }: PageProps) {
           <b>{w.elevated.title}</b> {w.elevated.text}
         </Note>
       )}
+      <FrameRateChooser settings={settings} cw={cw} />
       <GpuChooser status={status} settings={settings} cw={cw} />
       <CoachChooser status={status} settings={settings} cw={cw} />
       {status?.error && <Note tone="bad">{status.error}</Note>}
     </Panel>
+  )
+}
+
+/**
+ * The most frames a second WestPlay's screen hands the game (owner 2026-11-19: a laptop's graphics card shared with the
+ * game, the game slowed as the map moved): 60, or 30, the map drawn half as often. Applied at once, nothing restarted.
+ */
+function FrameRateChooser({ settings: state, cw }: Pick<PageProps, 'settings' | 'cw'>) {
+  const w = cw.screen
+  const { settings, update } = state
+  if (!settings) return null
+  const chosen = settings.screen.frameRate
+  const choose = (frameRate: FrameRate) => {
+    if (frameRate !== chosen) void update({ ...settings, screen: { ...settings.screen, frameRate } })
+  }
+  return (
+    <>
+      <Group title={w.frameRate} place={6}>
+        <Row
+          title="60 fps"
+          detail={w.frameRate60Detail}
+          accessory={chosen === 'sixty' ? <Tick key="sixty" /> : undefined}
+          onClick={() => choose('sixty')}
+        />
+        <Row
+          title="30 fps"
+          detail={w.frameRate30Detail}
+          accessory={chosen === 'thirty' ? <Tick key="thirty" /> : undefined}
+          onClick={() => choose('thirty')}
+        />
+      </Group>
+      <Note tone="calm">{w.frameRateNote}</Note>
+    </>
   )
 }
 

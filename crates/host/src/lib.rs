@@ -342,6 +342,11 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
     let mut spectrum = false;
     // The screen's light (`brightness.rs`), as the page's Settings set it: full till it says.
     let mut screen_light = 1.0;
+    // The most frames a second handed the game (`settings::FrameRate`), as the player chose.
+    let mut frame_rate = config.settings.get().screen.frame_rate;
+    // Whether the game draws WestPlay's screen (or the cab's mark), as last told the page: it stops drawing its map
+    // while it doesn't (`screen_in_view_message`).
+    let mut screen_in_view = true;
     // Where the page is on the frame (`westplay_shared::page_place`): the whole frame until a screen asks for another
     // shape, or a bus's Gps part for its glass.
     let mut page_place = westplay_shared::PagePlace {
@@ -642,10 +647,29 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                         status.adapter = Some(built.gpu.adapter_name.clone());
                         status.error = None;
                         built.capture.set_light(screen_light);
+                        built.capture.set_max_fps(frame_rate.per_second());
                         pipeline = Some(built);
                     }
                     Err(e) => status.error = Some(format!("capture pipeline failed: {e}")),
                 }
+            }
+            // The screen out of view (another truck's own screen, the camera outside, the game's menu): the page
+            // stops drawing its map, which no one sees, for the game to have the graphics card (a player's log,
+            // 2026-11-19: the screen unseen for 20 minutes, the map still drawn and sent 51 times a second, a
+            // quarter of an RTX 3050's time, the game at 30-55 fps). Back in view, at the next check.
+            let in_view = {
+                let plugin = &bridge.bridge().plugin;
+                let drawn = camera::drawn_frame(
+                    plugin.screen_frame.load(Ordering::Relaxed),
+                    plugin.cab_frame.load(Ordering::Relaxed),
+                );
+                let age = plugin.heartbeat.load(Ordering::Relaxed).saturating_sub(drawn);
+                !running || !bridge.matches() || (drawn != 0 && age < SCREEN_UNSEEN_AFTER_FRAMES)
+            };
+            if in_view != screen_in_view {
+                screen_in_view = in_view;
+                log!("WestPlay's screen {}", if in_view { "in view: the map drawn" } else { "out of view: the map held still" });
+                let _ = webview.post_json(&screen_in_view_message(in_view));
             }
             if last_stats.elapsed() >= Duration::from_secs(1) {
                 last_stats = Instant::now();
@@ -675,7 +699,8 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 if let Some(kind) = status.game {
                     music_watch.game(kind);
                 }
-                status.screen_drawing = status.game_connected && screen_frame != 0 && screen_age < 120;
+                status.screen_drawing =
+                    status.game_connected && screen_frame != 0 && screen_age < SCREEN_UNSEEN_AFTER_FRAMES;
                 status.truck_supported = match plugin.truck_supported.load(Ordering::Relaxed) {
                     _ if !status.game_connected => None,
                     westplay_shared::TRUCK_SUPPORTED => Some(true),
@@ -728,6 +753,14 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                 chosen_gpu = graphics.gpu;
                 adapters = graphics::adapters();
                 status.adapters = adapters.clone();
+            }
+            let chosen_rate = config.settings.get().screen.frame_rate;
+            if chosen_rate != frame_rate {
+                frame_rate = chosen_rate;
+                log!("WestPlay's screen: at most {} frames a second", frame_rate.per_second());
+            }
+            if let Some(pipeline) = &pipeline {
+                pipeline.capture.set_max_fps(frame_rate.per_second());
             }
             let interaction = config.settings.get().interaction;
             pointer.set_sensitivity(interaction.sensitivity.get());
@@ -876,6 +909,7 @@ pub fn run(mut config: Config, stop: Arc<AtomicBool>) -> Result<(), Error> {
                         .chain(&route_paths_message)
                         .chain(&route_next_message);
                     let _ = webview.post_json(&game_shown_message(game_shown));
+                    let _ = webview.post_json(&screen_in_view_message(screen_in_view));
                     let _ = webview.post_json(&game_message(game_running));
                     let _ = webview.post_json(&truckersmp_message(truckersmp, truckersmp_game));
                     let _ = webview.post_json(&maps::map_message(map_shown.0.as_deref(), map_shown.1));
@@ -2120,6 +2154,15 @@ fn game_shown_message(shown: bool) -> String {
     serde_json::json!({ "type": "gameShown", "shown": shown }).to_string()
 }
 
+/// The game frames without WestPlay's screen (or the cab's mark) drawn after which it's out of view.
+const SCREEN_UNSEEN_AFTER_FRAMES: u64 = 120;
+
+/// `{"type":"screenInView","inView":…}`: whether the game draws WestPlay's screen (or, in a tablet truck, the cab):
+/// the page draws its map only while it does.
+fn screen_in_view_message(in_view: bool) -> String {
+    serde_json::json!({ "type": "screenInView", "inView": in_view }).to_string()
+}
+
 /// What YouTube's player does, for the log (play_log.rs), from its state (-1 unstarted, 0 ended, 1 playing,
 /// 2 paused, 3 buffering, 5 cued).
 fn youtube_heard(state: &youtube::State) -> play_log::Heard<'_> {
@@ -2326,6 +2369,7 @@ fn settings_message(settings: &settings::Settings) -> String {
         "equalizerCustom": settings.sound.custom,
         "buildings": settings.map.buildings,
         "roads": settings.map.roads,
+        "frameRate": settings.screen.frame_rate.per_second(),
         "language": settings.language.as_ref().map(|code| code.as_str()),
     })
     .to_string()

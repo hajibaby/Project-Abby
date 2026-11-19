@@ -18,6 +18,7 @@ export const SCREEN_LAYOUT_IDS = [
   'ob-gps',
   'scania-touring',
   'man-lions-24',
+  'man-tgx-2020',
 ] as const
 
 export type ScreenLayoutId = (typeof SCREEN_LAYOUT_IDS)[number]
@@ -51,6 +52,7 @@ const PAGE_HEIGHTS: Partial<Record<ScreenLayoutId, number>> = {
   'ob-gps': 744,
   'scania-touring': 730,
   'man-lions-24': 784,
+  'man-tgx-2020': 486,
 }
 
 /** Frame pixels (SCREEN_WIDTH x SCREEN_HEIGHT, as a screen's script and the truck's strip are measured) as the
@@ -98,6 +100,8 @@ export interface ScreenProfile {
    * screen's, owner 2026-11-03).
    */
   edge?: number
+  /** Dashboard uses the screen's built-in right area as a Now Playing/lyrics panel. */
+  musicPanel?: boolean
 }
 
 /** The WestPlay button's size, and its margin from the CarPlay area's corner (shell.css --edge). */
@@ -217,6 +221,8 @@ const PROFILES: readonly ProfileEntry[] = [
   // (owner 2026-11-12, 13). At 1.2, chosen by eye in the cab preview: three columns of apps. Two sidebar apps (owner
   // 2026-11-13, after seeing three).
   { layout: 'man-lions-24', profile: { name: "MAN Lion's Coach (2024)", oemStrip: null, scale: 1.2, recents: 2 } },
+  // The MAN TGX 2020's 29.5 x 11.2 cm wide display: use the complete 2.63:1 screen (owner 2026-11-19).
+  { layout: 'man-tgx-2020', profile: { name: 'MAN TGX (2020)', oemStrip: null, scale: 0.85, musicPanel: true } },
 ]
 
 /** The sidebar's buttons on every screen: the tablet's twice their first size (owner 2026-11-11: smaller than a finger

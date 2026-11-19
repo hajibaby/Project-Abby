@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- MAN TGX 2020 support: the Dashboard uses the full wide screen, with the map on the left and Now Playing with lyrics on the right.
+
 What changed in each release of WestPlay. The newest release's notes are what the app shows when it offers the
 update.
 
