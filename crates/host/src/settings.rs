@@ -350,8 +350,8 @@ pub struct ScreenSettings {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum FrameRate {
-    #[default]
     Sixty,
+    #[default]
     Thirty,
 }
 
@@ -591,7 +591,7 @@ mod tests {
         // Files from before the truck strip was a setting keep it on Auto.
         assert_eq!(partial.screen.truck_strip, TruckStrip::Auto);
         // And from before the frame rate was: 60.
-        assert_eq!(partial.screen.frame_rate, FrameRate::Sixty);
+        assert_eq!(partial.screen.frame_rate, FrameRate::Thirty);
         // And from before the GPU was: WestPlay picks it.
         assert_eq!(partial.graphics.gpu, None);
         // And from before the map's buildings and roads could be switched: they stay on.
@@ -622,7 +622,7 @@ mod tests {
         assert_eq!(settings.screen.truck_strip, TruckStrip::Auto);
         assert_eq!(settings.interaction.key.virtual_key(), 0xa3);
         let settings = parse(r#"{"screen": {"truckStrip": "off", "frameRate": 144}}"#).unwrap();
-        assert_eq!(settings.screen.frame_rate, FrameRate::Sixty);
+        assert_eq!(settings.screen.frame_rate, FrameRate::Thirty);
         assert_eq!(settings.screen.truck_strip, TruckStrip::Off);
         // A key no keyboard has, and a binding missing its key: their defaults.
         let settings =
