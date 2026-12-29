@@ -63,6 +63,33 @@ describe('the saved Settings choices', () => {
   })
 })
 
+describe('starting up', () => {
+  const maps = { route: { kind: 'app', app: 'maps' }, recents: ['maps'], base: 'home' }
+
+  it('opens the Dashboard after the intro, whatever was open last', async () => {
+    vi.stubGlobal('localStorage', savedStorage({ navigation: maps }, 3))
+    const { useCabin } = await import('./store')
+    const { CONNECTING_MS } = await import('./power')
+    useCabin.getState().powerEvent({ type: 'electrics', on: true, at: 0 })
+    expect(useCabin.getState().navigation.route).toEqual({ kind: 'app', app: 'maps' })
+    useCabin.getState().powerEvent({ type: 'tick', at: CONNECTING_MS })
+    expect(useCabin.getState().power.phase).toBe('on')
+    expect(useCabin.getState().navigation).toEqual({ ...maps, route: { kind: 'dashboard' }, base: 'dashboard' })
+  })
+
+  it('leaves the screen alone once it is on', async () => {
+    vi.stubGlobal('localStorage', savedStorage({}, 3))
+    const { useCabin } = await import('./store')
+    const { CONNECTING_MS } = await import('./power')
+    useCabin.getState().powerEvent({ type: 'electrics', on: true, at: 0 })
+    useCabin.getState().powerEvent({ type: 'tick', at: CONNECTING_MS })
+    useCabin.getState().navigate({ type: 'openApp', app: 'maps' })
+    useCabin.getState().powerEvent({ type: 'electrics', on: true, at: CONNECTING_MS + 1000 })
+    useCabin.getState().powerEvent({ type: 'tick', at: CONNECTING_MS + 2000 })
+    expect(useCabin.getState().navigation.route).toEqual({ kind: 'app', app: 'maps' })
+  })
+})
+
 describe('the saved Text Size', () => {
   it('stays the size it was when smaller steps are added below it', async () => {
     // 1.7, the sixth step of seven before 0.8 and 0.9 were added.

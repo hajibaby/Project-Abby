@@ -1,5 +1,5 @@
 /* Boot sequence (BootScreen.tsx). Covers the whole screen, including the OEM strip. Durations below must
-   add up to SPLASH_MS (2400 ms) and CONNECTING_MS (2600 ms) in state/power.ts. */
+   add up to SPLASH_MS (2400 ms) and CONNECTING_MS (3800 ms) in state/power.ts. */
 .boot {
   position: absolute;
   inset: 0;
@@ -54,69 +54,175 @@
   }
 }
 
-/* --- WestPlay intro (2600 ms) ---------------------------------------------------------------------- */
-/*   0–500 ms    W scales in at the centre
-     500–1200    W glides left (by --mark-shift) while "WestPlay" is revealed out of it to the right
-     1200–2200   hold
-     2200–2600   the pair fades out; the CarPlay screen fades in after                                  */
+/* --- AbbyDrive intro (3800 ms) --------------------------------------------------------------------- */
+/*   0–800 ms    the large A draws itself at the centre: left line, right line, crossbar
+     900–1600    it glides left and shrinks into the word's first letter, the other letters coming out of it
+     1700–1900   the loading bar appears
+     1900–3000   the loading bar fills
+     3400–3800   everything fades out; the Dashboard fades in after                                      */
 
 .boot-intro {
-  display: flex;
-  align-items: center;
-  column-gap: calc(30px * var(--text-scale, 1));
-  animation: intro-out 400ms var(--motion-ease) 2200ms both;
+  /* The word is sized by the screen too (cqw, cqh), so it fits a small or a wide one at any Text Size. */
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  animation: intro-out 400ms var(--motion-ease) 3400ms both;
 }
 
-.boot-intro-mark {
-  display: block;
-  /* In front of the wordmark, so the text appears to come out from behind the mark. */
+/* Exactly as tall as a capital letter (1cap), its bottom the baseline: centred by what's seen of it. */
+.boot-word {
+  /* The A's width, and how many times larger it is as it draws itself. */
+  --a-width: 1cap;
+  --a-large: 3;
   position: relative;
-  z-index: 1;
-  animation: mark-glide 700ms var(--motion-ease) 500ms both;
-}
-
-.boot-intro-mark img {
-  display: block;
-  width: calc(132px * var(--text-scale, 1));
-  height: calc(132px * var(--text-scale, 1));
-  border-radius: calc(30px * var(--text-scale, 1));
-  animation: mark-in 500ms var(--motion-ease) both;
-}
-
-.boot-intro-wordmark {
-  font-size: calc(84px * var(--text-scale, 1));
+  display: flex;
+  align-items: baseline;
+  height: 1cap;
+  font-size: min(calc(104px * var(--text-scale, 1)), 14cqw, 24cqh);
   font-weight: 700;
-  letter-spacing: -0.01em;
-  /* Sits behind the mark's starting position and wipes in from its left edge. */
-  animation: wordmark-reveal 700ms var(--motion-ease) 500ms both;
+  line-height: 0;
+  white-space: nowrap;
 }
 
-@keyframes mark-in {
+/* The A's place in the word, standing on the baseline (the A itself is laid over the word, below). */
+.boot-word::before {
+  content: '';
+  width: var(--a-width);
+  height: 1cap;
+}
+
+/* As wide as the word, so 50% of it less half the A is the way from the A's place to the centre. */
+.boot-word-a {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  animation: a-glide 700ms var(--motion-ease) 900ms both;
+}
+
+.boot-word-a svg {
+  display: block;
+  width: var(--a-width);
+  height: 1cap;
+  fill: none;
+  stroke-width: 21;
+  animation: a-shrink 700ms var(--motion-ease) 900ms both;
+}
+
+.boot-a-line,
+.boot-a-bar {
+  stroke: #fff;
+  stroke-dasharray: 1 2;
+  animation: a-draw 400ms ease-in-out both;
+}
+
+.boot-a-line.second {
+  animation-delay: 250ms;
+}
+
+.boot-a-bar {
+  stroke: #ff8fab;
+  stroke-width: 16;
+  animation-duration: 250ms;
+  animation-delay: 550ms;
+}
+
+/* A window whose left edge keeps to the A's right one as it glides and shrinks; the letters slide into it. */
+.boot-word-rest {
+  overflow-x: clip;
+  animation: rest-glide 700ms var(--motion-ease) 900ms both;
+}
+
+.boot-word-letters {
+  display: block;
+  animation: letters-out 700ms var(--motion-ease) 900ms both;
+}
+
+.boot-word-drive {
+  color: #ff8fab;
+}
+
+.boot-loading {
+  position: absolute;
+  top: calc(100% + 0.62em);
+  left: 50%;
+  width: 2.2em;
+  height: max(4px, 0.06em);
+  margin-left: -1.1em;
+  overflow: hidden;
+  border-radius: 1em;
+  background: rgb(255 209 102 / 0.22);
+  animation: loading-in 200ms var(--motion-ease) 1700ms both;
+}
+
+.boot-loading-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #ffd166;
+  transform-origin: left;
+  animation: loading-fill 1100ms ease-in-out 1900ms both;
+}
+
+@keyframes a-draw {
   from {
-    opacity: 0;
-    transform: scale(0.82);
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
   }
 }
 
-@keyframes mark-glide {
+@keyframes a-glide {
   from {
-    transform: translateX(var(--mark-shift));
+    transform: translateX(calc(50% - var(--a-width) / 2));
   }
   to {
     transform: translateX(0);
   }
 }
 
-@keyframes wordmark-reveal {
+@keyframes a-shrink {
   from {
-    clip-path: inset(0 100% 0 0);
-    transform: translateX(-40px);
-    opacity: 0;
+    transform: scale(var(--a-large));
   }
   to {
-    clip-path: inset(0 0 0 0);
+    transform: scale(1);
+  }
+}
+
+@keyframes rest-glide {
+  from {
+    transform: translateX(calc(50% + var(--a-width) * (var(--a-large) - 1) / 2));
+  }
+  to {
     transform: translateX(0);
-    opacity: 1;
+  }
+}
+
+@keyframes letters-out {
+  from {
+    /* A little past the window, so no edge of the last letter shows beside the A. */
+    transform: translateX(calc(-100% - 0.1em));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes loading-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes loading-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 

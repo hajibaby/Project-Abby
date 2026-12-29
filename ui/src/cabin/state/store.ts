@@ -209,7 +209,13 @@ export const useCabin = create<CabinState>()(
       powerEvent: (event) =>
         set((state) => {
           const next = power(state.power, event)
-          return { power: next, truckScreen: next.phase === 'off' ? false : state.truckScreen }
+          // Started up: on the Dashboard, whatever was open last (the onboarding's demo starts on Home).
+          const started = state.power.phase === 'connecting' && next.phase === 'on' && !IS_DEMO
+          return {
+            power: next,
+            truckScreen: next.phase === 'off' ? false : state.truckScreen,
+            navigation: started ? navigate(state.navigation, { type: 'showDashboard' }) : state.navigation,
+          }
         }),
       truckScreen: false,
       setTruckScreen: (truckScreen) =>

@@ -29,7 +29,8 @@ export type PowerEvent =
   { type: 'electrics'; on: boolean; at: number; truckScreen?: boolean } | { type: 'tick'; at: number }
 
 export const SPLASH_MS = 2400
-export const CONNECTING_MS = 2600
+/** The AbbyDrive intro and its loading bar (boot/boot.css). */
+export const CONNECTING_MS = 3800
 
 export const INITIAL_POWER: PowerState = { phase: 'off', since: 0, observed: false }
 

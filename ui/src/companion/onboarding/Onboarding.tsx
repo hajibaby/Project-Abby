@@ -104,7 +104,7 @@ const POSES: Record<StepId, Pose> = {
 const LEAVE_MS = 240
 /** The WestPlay intro on the screen, from power on to Home (cabin/state/power.ts CONNECTING_MS, and a
  * beat). */
-const BOOT_MS = 2900
+const BOOT_MS = 4100
 /** How long the screen takes to move to another place (onboarding.css `.ts` transform). */
 const POSE_MS = 1300
 /** What's on the screen changes this long before its move ends (the move's last stretch hardly moves). */

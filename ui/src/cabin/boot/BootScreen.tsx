@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { postToHost } from '../../shared/host'
 import type { PowerPhase } from '../state/power'
 import { useLive } from '../state/store'
@@ -8,14 +8,15 @@ import './boot.css'
 /**
  * Full-screen boot visuals for the power phases before `on` (see state/power.ts):
  * - `splash`: the truck's own boot screen, its brand logo on black.
- * - `connecting`: the WestPlay intro: the W mark appears, then "WestPlay" unrolls out of it to the right.
+ * - `connecting`: the AbbyDrive intro: a road-line A draws itself and becomes the first letter of "AbbyDrive",
+ *   then a loading bar fills under the word.
  * - `off`: black (the game hides the screen anyway while the electrics are off).
  */
 export function BootScreen({ phase }: { phase: Exclude<PowerPhase, 'on'> }) {
   return (
     <div className={`boot boot-${phase}`} aria-hidden>
       {phase === 'splash' && <BrandSplash />}
-      {phase === 'connecting' && <WestPlayIntro />}
+      {phase === 'connecting' && <AbbyDriveIntro />}
     </div>
   )
 }
@@ -72,39 +73,31 @@ function BrandSplash() {
 }
 
 /**
- * The W mark scales in at the centre, then glides left while "WestPlay" is revealed out of it to the
- * right, ending as a centred pair. The mark's starting offset is half the width the text adds, measured
- * before the first paint (and again once the web font has loaded), so the mark starts exactly at the
- * centre whatever the font renders.
+ * A large A, two white road lines and a pink crossbar, draws itself at the exact centre, then glides left and
+ * shrinks into the first letter of "AbbyDrive" while the other letters come out from behind it. A thin loading
+ * bar then fills under the word: decorative, it measures nothing. All of the motion is in boot.css.
  */
-function WestPlayIntro() {
-  const wordmark = useRef<HTMLSpanElement>(null)
-  const [shift, setShift] = useState(0)
-
-  useLayoutEffect(() => {
-    const element = wordmark.current
-    if (!element) return
-    const measure = () => {
-      const gap = parseFloat(getComputedStyle(element.parentElement!).columnGap) || 0
-      setShift((element.offsetWidth + gap) / 2)
-    }
-    measure()
-    // Measure again once the web font is in: a fallback font has a different width.
-    let active = true
-    document.fonts.ready.then(() => active && measure())
-    return () => {
-      active = false
-    }
-  }, [])
-
+function AbbyDriveIntro() {
   return (
-    <div className="boot-intro" style={{ '--mark-shift': `${shift}px` } as CSSProperties}>
-      <span className="boot-intro-mark">
-        <img src="/westplay.png" alt="" />
-      </span>
-      <span ref={wordmark} className="boot-intro-wordmark">
-        WestPlay-Rebuild
-      </span>
+    <div className="boot-intro">
+      <div className="boot-word">
+        <span className="boot-word-a">
+          {/* The lines run past the box's top and bottom, which cut them flat, as a letter's strokes are. */}
+          <svg viewBox="0 0 100 100">
+            <path className="boot-a-bar" pathLength={1} d="M24 69H76" />
+            <path className="boot-a-line" pathLength={1} d="M7.4 110L53.9 -10" />
+            <path className="boot-a-line second" pathLength={1} d="M46.1 -10L92.6 110" />
+          </svg>
+        </span>
+        <span className="boot-word-rest">
+          <span className="boot-word-letters">
+            bby<span className="boot-word-drive">Drive</span>
+          </span>
+        </span>
+        <span className="boot-loading">
+          <span className="boot-loading-fill" />
+        </span>
+      </div>
     </div>
   )
 }
